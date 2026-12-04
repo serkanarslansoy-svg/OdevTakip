@@ -163,6 +163,8 @@ function normalizeFamily(f){
     if (DEFAULT_CHILD_NAMES[i] && /^Çocuk \d+$/.test(st.name || '') && (!st.nickname || st.nickname === st.name)) {
       c.data.student = Object.assign({}, st, { name: DEFAULT_CHILD_NAMES[i], nickname: DEFAULT_CHILD_NAMES[i] });
     }
+    /* Tek ad: ayrı "görünen ad" yok; her yerde ad görünür. */
+    if (c.data.student && c.data.student.name) c.data.student.nickname = c.data.student.name;
     c.data = ensureSubjects(migrate(c.data));
     const rw = c.data.rewards || [];
     if (rw.length === OLD_DEFAULT_REWARDS.length && rw.every(r => OLD_DEFAULT_REWARDS.includes(r.title))) c.data.rewards = defaultRewards();
@@ -402,10 +404,9 @@ function childrenSettingsHtml(){
           (family.children.length > 1 ? '<button onclick="deleteChild(\'' + c.id + '\')" class="p-2 rounded-full bg-error-container/15 text-error" aria-label="Çocuğu sil"><span class="material-symbols-outlined text-base">delete</span></button>' : '') +
         '</div>' +
         '<div class="grid grid-cols-2 gap-2">' +
-          '<div><label class="lbl">Ad *</label><input id="ch-name-' + c.id + '" class="inp" maxlength="30" value="' + esc(c.data.student.name || '') + '"></div>' +
-          '<div><label class="lbl">Görünen ad</label><input id="ch-nick-' + c.id + '" class="inp" maxlength="20" placeholder="Takma ad" value="' + esc(c.data.student.nickname || '') + '"></div>' +
+          '<div><label class="lbl">Ad *</label><input id="ch-name-' + c.id + '" class="inp" maxlength="20" value="' + esc(c.data.student.name || '') + '"></div>' +
+          '<div><label class="lbl">Sınıf</label><input id="ch-grade-' + c.id + '" class="inp" maxlength="30" placeholder="ör. 4. Sınıf" value="' + esc(c.data.student.grade || '') + '"></div>' +
         '</div>' +
-        '<div><label class="lbl">Sınıf</label><input id="ch-grade-' + c.id + '" class="inp" maxlength="30" placeholder="ör. 7. Sınıf" value="' + esc(c.data.student.grade || '') + '"></div>' +
         '<button onclick="editChildSubjects(\'' + c.id + '\')" class="w-full py-2 rounded-full bg-surface-container-high text-[12px] font-extrabold text-on-surface flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-base text-primary-container">menu_book</span>Dersler (' + ((c.data.subjectKeys || []).length) + ')</button>' +
       '</div>').join('') +
     '<button onclick="saveChildren()" class="btn-green"><span class="material-symbols-outlined">save</span>Bilgileri Kaydet</button>' +
@@ -424,7 +425,7 @@ function applyChildrenForm(){
   family.children.forEach(c => {
     const name = val('name', c); if (name === null) return;
     c.data.student.name = name;
-    c.data.student.nickname = val('nick', c) || name;
+    c.data.student.nickname = name;   // tek ad: uygulamanın her yerinde bu görünür
     c.data.student.grade = val('grade', c) || '';
     const av = val('av', c); if (av) c.avatar = av;
   });

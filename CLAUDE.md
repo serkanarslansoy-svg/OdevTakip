@@ -655,8 +655,8 @@ takibi. Şimdilik hiçbir bağlantısı olmayacak."*
   düğmesi profil seçiciyi açar.
 - **Veli:** Bütün veli ekranlarının üstünde çocuk seçici çubuk (`childBar`, render fonksiyonları
   sarmalanarak eklenir); Panelde **Aile Özeti** (`familySummaryCard`: her çocuğun LVL, XP, altın,
-  aktif/yapılmadı, bekleyen onay). Ayarlar → **Aile Üyeleri** (`childrenSettingsHtml`): veli adı; her çocuk için ad, görünen ad,
-  sınıf, avatar; **Çocuk Ekle** (en fazla `MAX_CHILDREN = 6`), sil (en az 1 kalır).
+  aktif/yapılmadı, bekleyen onay). Ayarlar → **Aile Üyeleri** (`childrenSettingsHtml`): veli adı; her çocuk için ad, sınıf, avatar
+  (ayrı "görünen ad" yok — kullanıcı istemedi; `nickname` her zaman `name` ile aynı tutulur); **Çocuk Ekle** (en fazla `MAX_CHILDREN = 6`), sil (en az 1 kalır).
 - **Otomatik kontroller her çocuk için:** `familyChecks()` (60 sn'de bir) tüm çocuklarda
   `checkAlarms()` + `autoMissCheck(quiet)` çalıştırır; seçili olmayan çocuk için ekran yenilenmez,
   bildirimde çocuğun adı yazar.
