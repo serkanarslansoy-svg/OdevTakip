@@ -101,6 +101,10 @@ rep("settings: { pinHash: hashPin('1234'), pinDefault: true, notify:false, fireb
 rep("s.settings = Object.assign({ notify:false, firebase:null }, s.settings || {});",
     "s.settings = Object.assign({ notify:false }, s.settings || {});")
 
+# Ödül mağazası kızlar için (konsol yerine tablet vb.); liste defaultRewards() içinde.
+cut("    rewards: [\n      { id: uid(), title:'Sevdiği Atıştırmalığı Seç'", "    redemptions: [],", "    rewards: defaultRewards(),\n")
+rep('placeholder="Örn: 1 Saat Oyun Konsolu"', 'placeholder="Örn: 1 Saat Tablet"')
+
 # ---------------------------------------------------------------- aile durumu ---
 cut("/* ---------- Durum (State) ---------- */", "function migrate(s){", r"""/* ---------- Durum (State): aile = ortak veli ayarları + birden fazla çocuk ----------
    Her çocuğun verisi (görevler, sınavlar, XP, altın, ödüller, program...) ayrı bir nesnedir.
@@ -112,6 +116,19 @@ const MAX_CHILDREN = 6;
 /* Bu aile için varsayılan isimler (Ayarlar → Aile Üyeleri'nden değiştirilebilir).   (loadFamily'den önce tanımlı olmalı) */
 const DEFAULT_CHILD_NAMES = ['Bilge', 'Beyza', 'Beren'];
 const DEFAULT_PARENT_NAME = 'Özgür';
+/* Kızlar için varsayılan ödül mağazası (her çocuğun kendi kopyası; Ödül ekranından düzenlenir). */
+function defaultRewards(){
+  return [
+    ['Sevdiği Atıştırmalığı Seç', 15, '🍫'], ['30 Dakika Ek Tablet', 20, '📱'], ['1 Saat Tablet Keyfi', 30, '📺'],
+    ['Oje & Mini Manikür', 35, '💅'], ['Akşam Yemeğini Sen Seç', 40, '🍔'], ['Gece Kuşu: Hafta sonu 1 saat geç yatma', 50, '🌙'],
+    ['Birlikte Kek / Kurabiye Yapalım', 55, '🧁'], ['Yeni Boyama / El İşi Seti', 60, '🎨'], ['Pizza Gecesi', 75, '🍕'],
+    ['Kırtasiye Alışverişi (defter, kalem, çıkartma)', 80, '🛍️'], ['Sinema Gecesi', 100, '🎬'], ['Arkadaşınla Pijama Partisi', 120, '👯'],
+    ['Lunapark / Eğlence Günü', 150, '🎡'], ['Büyük Ödül', 200, '🎁']
+  ].map(([title, cost, icon]) => ({ id: uid(), title, cost, icon, active: true }));
+}
+/* İlk sürümün (ana uygulamadan gelen) varsayılan ödül listesi: hiç değiştirilmemişse yenisiyle değişir. */
+const OLD_DEFAULT_REWARDS = ['Sevdiği Atıştırmalığı Seç', '30 Dakika Ek Oyun', '1 Saat Oyun Konsolu', 'Akşam Yemeğini Seç',
+  'Gece Kuşu: Hafta sonu 1 saat geç yatma', 'Hype Günü', 'Pizza Gecesi', 'Sinema Gecesi', 'Sushi Günü', 'Sürpriz Aktivite', 'Büyük Ödül'];
 let family = loadFamily();
 let state = activeChild().data;
 let ui = loadUI();
@@ -145,6 +162,8 @@ function normalizeFamily(f){
       c.data.student = Object.assign({}, st, { name: DEFAULT_CHILD_NAMES[i], nickname: DEFAULT_CHILD_NAMES[i] });
     }
     c.data = migrate(c.data);
+    const rw = c.data.rewards || [];
+    if (rw.length === OLD_DEFAULT_REWARDS.length && rw.every(r => OLD_DEFAULT_REWARDS.includes(r.title))) c.data.rewards = defaultRewards();
     c.data.settings = f.settings;   // ortak nesne: PIN değişince tüm çocuklarda geçerli
   });
   if (!f.children.some(c => c.id === f.activeId)) f.activeId = f.children[0].id;

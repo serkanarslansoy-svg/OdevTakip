@@ -567,7 +567,7 @@ curl -sS "https://serkanarslansoy-svg.github.io/OdevTakip/?v=$(date +%s)" | grep
 - 04 Ara: **Ödev Avcısı · Aile** (`aile/`): boş, veli + birden fazla çocuk (vars. 3), bağlantısız
   sürüm; `scripts/build_aile.py` ile ana uygulamadan üretildi (bkz. §14). Aynı gün feminen palet
   (pembe/lila/şeftali, mürdüm zemin) ve Dersler arama kutusunda simgenin yazıyla çakışması düzeltildi.
-  Ardından varsayılan isimler: çocuklar Bilge, Beyza, Beren; veli Özgür.
+  Ardından varsayılan isimler: çocuklar Bilge, Beyza, Beren; veli Özgür. Sonra kızlara göre ödül mağazası.
 - 28 Kas: Bu `CLAUDE.md` eklendi (kullanıcının Claude hesabı değişeceği için kalıcı hafıza);
   İngilizce özet, "yeni oturuma başlarken" listesi, sözlük ve depo için `README.md` eklendi.
 
@@ -632,6 +632,12 @@ takibi. Şimdilik hiçbir bağlantısı olmayacak."*
   Üyeleri**'nden değiştirilebilir. Adı hiç değiştirilmemiş "Çocuk N" profilleri yüklenirken
   varsayılan isimleri alır; elle verilmiş isimlere dokunulmaz. Silinen bir varsayılan çocuğun yerine
   eklenen çocuk boştaki varsayılan adı alır. Bu sabitler `loadFamily()`'den ÖNCE tanımlı olmalı (TDZ).
+- **Ödül mağazası kızlara göre** (`defaultRewards()`, "konsol değil tablet"): atıştırmalık, 30 dk ek
+  tablet, 1 saat tablet keyfi, oje & mini manikür, akşam yemeği seçimi, geç yatma, birlikte kek/kurabiye,
+  boyama/el işi seti, pizza gecesi, kırtasiye alışverişi, sinema gecesi, pijama partisi, lunapark,
+  büyük ödül (15–200 altın). Her çocuğun ayrı kopyası var; Veli → Ödül ekranından düzenlenir. Ana
+  uygulamadan gelen eski varsayılan liste (`OLD_DEFAULT_REWARDS`) hiç değiştirilmemişse yüklenirken
+  yenisiyle değişir; düzenlenmiş listelere ve takas geçmişine dokunulmaz.
 - **Aile veri modeli:** `family = { version:1, settings:{pinHash,pinDefault,notify}, activeId,
   children:[{ id, avatar, color, data }] }`. `data` ana uygulamadaki tek çocuklu `state` ile aynı
   biçimdedir (version 11, `migrate()` aynen kullanılır). **`state` her an seçili çocuğun `data`'sını
