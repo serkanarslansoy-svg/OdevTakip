@@ -568,7 +568,8 @@ curl -sS "https://serkanarslansoy-svg.github.io/OdevTakip/?v=$(date +%s)" | grep
   sürüm; `scripts/build_aile.py` ile ana uygulamadan üretildi (bkz. §14). Aynı gün feminen palet
   (pembe/lila/şeftali, mürdüm zemin) ve Dersler arama kutusunda simgenin yazıyla çakışması düzeltildi.
   Ardından varsayılan isimler: çocuklar Bilge, Beyza, Beren; veli Özgür. Sonra kızlara göre ödül mağazası; seviye
-  unvanları kızlara göre ve Kelime Avı (İtalyanca) bu aile için kaldırıldı.
+  unvanları kızlara göre ve Kelime Avı (İtalyanca) bu aile için kaldırıldı. Ardından her çocuk için ayrı
+  ders seçimi (sınıf hazırları, özel ders ekleme).
 - 28 Kas: Bu `CLAUDE.md` eklendi (kullanıcının Claude hesabı değişeceği için kalıcı hafıza);
   İngilizce özet, "yeni oturuma başlarken" listesi, sözlük ve depo için `README.md` eklendi.
 
@@ -670,6 +671,18 @@ takibi. Şimdilik hiçbir bağlantısı olmayacak."*
   (eşikler §5 ile aynı). Çocuk adlarıyla çakışan unvan kullanma (ör. "Bilge").
 - Program başlığında İtalyanca "Orario Settimanale" ve ana uygulamanın okul saatleri yok; sınıf boşsa
   sınıf etiketi gösterilmez.
+- **Her çocuğun kendi dersleri** ("farklı sınıflar farklı dersler", 04 Ara): `SUBJECT_CATALOG` (Türk okulu
+  dersleri + ana uygulamanınkiler, 24 ders; anahtarlar kalıcı, `tur/sos/fen/din` KULLANILMAZ çünkü
+  `SUBJECT_MAP` onları eski veride başka derslere çevirir), `SUBJECT_PRESETS` (İlkokul 1–3, 4. Sınıf,
+  Ortaokul 5–7, 8. Sınıf, Lise), çocuk verisinde `subjectKeys` (seçili dersler, katalog sırasıyla) ve
+  `customSubjects` (`{ c<uid>: { name, icon, it } }`, velinin eklediği dersler). **`SUBJECTS` bir Proxy
+  görünümüdür** (`subjectView`, `syncSubjects`): `Object.keys(SUBJECTS)` yalnızca seçili çocuğun seçili
+  derslerini verir (açılır listeler, filtreler), `SUBJECTS[k]` ise her bilinen dersi döndürür (kaldırılmış
+  dersteki eski görevler bozulmaz). `syncSubjects()` `setActiveChild` ve her `renderAll` başında çalışır.
+  Ayarlar → seçili çocuğun **Dersleri** bölümü (hazır seçim, tek tek işaretleme, ders ekleme/silme; en az
+  bir ders kalır; görev/sınavı olan özel ders silinemez, sadece kapatılır) ve her çocuk kartında
+  "Dersler (n)" düğmesi. Ders ayarı olmayan eski veri: 4. Sınıf hazırı + kullanılan dersler. Toplu eklemede
+  Türkçe, Sosyal Bilgiler, İnkılap, Hayat Bilgisi vb. tanınır.
 - Aynı kalanlar: oyun kuralları (§5, unvanlar hariç), görev/sınav akışları, PDF, toplu ekleme.
 - **Renk paleti (04 Ara, "3 kız olacağından biraz daha feminen"):** koyu tema korunur; zeminler
   lacivert → mürdüm/erik (`#1a1120`…), primary neon yeşil → **pembe** (`#ff7eb6`), secondary turuncu →

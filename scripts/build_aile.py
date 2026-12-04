@@ -132,11 +132,13 @@ const OLD_DEFAULT_REWARDS = ['Sevdiği Atıştırmalığı Seç', '30 Dakika Ek 
 let family = loadFamily();
 let state = activeChild().data;
 let ui = loadUI();
+syncSubjects();
 
 function newChild(n, name){
   const data = seedState();
   name = name || DEFAULT_CHILD_NAMES[n - 1] || ('Çocuk ' + n);
   data.student = { name, nickname: name, grade: '' };
+  ensureSubjects(data);
   return { id: uid(), avatar: AVATAR_EMOJIS[(n - 1) % AVATAR_EMOJIS.length], color: AVATAR_COLORS[(n - 1) % AVATAR_COLORS.length], data };
 }
 function seedFamily(){
@@ -161,7 +163,7 @@ function normalizeFamily(f){
     if (DEFAULT_CHILD_NAMES[i] && /^Çocuk \d+$/.test(st.name || '') && (!st.nickname || st.nickname === st.name)) {
       c.data.student = Object.assign({}, st, { name: DEFAULT_CHILD_NAMES[i], nickname: DEFAULT_CHILD_NAMES[i] });
     }
-    c.data = migrate(c.data);
+    c.data = ensureSubjects(migrate(c.data));
     const rw = c.data.rewards || [];
     if (rw.length === OLD_DEFAULT_REWARDS.length && rw.every(r => OLD_DEFAULT_REWARDS.includes(r.title))) c.data.rewards = defaultRewards();
     c.data.settings = f.settings;   // ortak nesne: PIN değişince tüm çocuklarda geçerli
@@ -187,7 +189,7 @@ function saveFamily(f){ try { localStorage.setItem(LS_KEY, familyJSON(f)); } cat
 function activeChild(){ return family.children.find(c => c.id === family.activeId) || family.children[0]; }
 function childById(id){ return family.children.find(c => c.id === id); }
 function childName(c){ return String(c.data.student.nickname || c.data.student.name || 'Çocuk').trim(); }
-function setActiveChild(id){ const c = childById(id); if (!c) return false; family.activeId = c.id; state = c.data; save(); return true; }
+function setActiveChild(id){ const c = childById(id); if (!c) return false; family.activeId = c.id; state = c.data; syncSubjects(); save(); return true; }
 /* fn'i geçici olarak başka bir çocuğun verisiyle çalıştırır (özetler, otomatik kontroller). */
 function withChild(c, fn){ const prev = state; state = c.data; try { return fn(); } finally { state = prev; } }
 """)
@@ -202,6 +204,80 @@ const FB = { connected: false, ready: false };
 function setSyncUI(){}
 
 """)
+
+# ---------------------------------------------------------------- çocuğa göre dersler ---
+# Her çocuk kendi derslerini seçer (farklı sınıflar, farklı dersler). SUBJECTS seçili çocuğun
+# derslerini gösteren bir görünümdür: listeler yalnızca seçili dersleri, SUBJECTS[k] her dersi bulur.
+cut("const SUBJECTS = {", "/* Eski anahtar -> yeni ders anahtarı eşlemesi", r"""/* Ders kataloğu: her çocuk bunlardan kendi derslerini seçer (Ayarlar → Dersler) ve kendi dersini ekleyebilir.
+   Anahtarlar kalıcıdır (görev/sınav kayıtlarında geçer). "tur/sos/fen/din" eski veri eşlemesinde (SUBJECT_MAP)
+   kullanıldığından yeni derslerde KULLANILMAZ. */
+const SUBJECT_CATALOG = {
+  trk:{ name:'Türkçe', icon:'spellcheck' },               edb:{ name:'Türk Dili ve Edebiyatı', icon:'import_contacts' },
+  mat:{ name:'Matematik', icon:'calculate' },             hay:{ name:'Hayat Bilgisi', icon:'eco' },
+  sci:{ name:'Fen Bilimleri', icon:'science' },           fiz:{ name:'Fizik', icon:'rocket_launch' },
+  kim:{ name:'Kimya', icon:'experiment' },                biy:{ name:'Biyoloji', icon:'genetics' },
+  sbl:{ name:'Sosyal Bilgiler', icon:'groups' },          ink:{ name:'T.C. İnkılap Tarihi', icon:'flag' },
+  sto:{ name:'Tarih', icon:'history_edu' },               geo:{ name:'Coğrafya', icon:'public' },
+  fel:{ name:'Felsefe', icon:'psychology' },              ing:{ name:'İngilizce', icon:'language' },
+  alm:{ name:'Almanca', icon:'translate' },               fra:{ name:'Fransızca', icon:'translate' },
+  ita:{ name:'İtalyanca', icon:'menu_book' },             rel:{ name:'Din Kültürü', icon:'auto_stories' },
+  art:{ name:'Görsel Sanatlar', icon:'palette' },         mus:{ name:'Müzik', icon:'music_note' },
+  gym:{ name:'Beden Eğitimi', icon:'sports_soccer' },     tec:{ name:'Teknoloji ve Tasarım', icon:'precision_manufacturing' },
+  bil:{ name:'Bilişim Teknolojileri', icon:'computer' },  oku:{ name:'Okuma / Kitap', icon:'local_library' }
+};
+Object.keys(SUBJECT_CATALOG).forEach(k => { SUBJECT_CATALOG[k].it = SUBJECT_CATALOG[k].name; });
+const SUBJECT_PRESETS = [
+  { id:'ilk13', label:'İlkokul 1–3',  keys:['trk','mat','hay','ing','art','mus','gym'] },
+  { id:'ilk4',  label:'4. Sınıf',     keys:['trk','mat','sci','sbl','ing','rel','art','mus','gym'] },
+  { id:'orta',  label:'Ortaokul 5–7', keys:['trk','mat','sci','sbl','ing','rel','art','mus','gym','tec','bil'] },
+  { id:'sek8',  label:'8. Sınıf',     keys:['trk','mat','sci','ink','ing','rel','art','mus','gym','tec'] },
+  { id:'lise',  label:'Lise',         keys:['edb','mat','fiz','kim','biy','sto','geo','fel','ing','rel','gym'] }
+];
+const DEFAULT_SUBJECT_KEYS = SUBJECT_PRESETS[1].keys;
+/* SUBJECTS her an SEÇİLİ çocuğun derslerini gösterir: Object.keys(SUBJECTS) yalnızca o çocuğun seçili
+   derslerini verir (açılır listeler, filtreler); SUBJECTS[k] ise katalogdaki ya da çocuğun eklediği her
+   dersi bulur (sonradan kaldırılmış bir dersteki eski görevler de düzgün görünür). */
+let SUBJECTS = SUBJECT_CATALOG;
+function subjectLookup(d){ return Object.assign({}, SUBJECT_CATALOG, (d && d.customSubjects) || {}); }
+function subjectView(d){
+  const lookup = subjectLookup(d);
+  const keys = ((d && d.subjectKeys) || DEFAULT_SUBJECT_KEYS).filter(k => lookup[k]);
+  return new Proxy({}, {
+    get: (t, k) => typeof k === 'string' ? lookup[k] : undefined,
+    has: (t, k) => k in lookup,
+    ownKeys: () => keys.slice(),
+    getOwnPropertyDescriptor: (t, k) => keys.includes(k) ? { value: lookup[k], enumerable: true, configurable: true, writable: false } : undefined
+  });
+}
+function syncSubjects(){ SUBJECTS = subjectView(state); }
+/* Ders ayarı olmayan çocuk verisine varsayılan dersler + görev/sınavlarda kullanılanlar. */
+function ensureSubjects(d){
+  d.customSubjects = d.customSubjects || {};
+  Object.keys(d.customSubjects).forEach(k => { const c = d.customSubjects[k]; c.it = c.it || c.name; c.icon = c.icon || 'school'; });
+  if (!Array.isArray(d.subjectKeys) || !d.subjectKeys.length) {
+    const used = new Set([].concat((d.tasks || []).map(t => t.subject), (d.exams || []).map(e => e.subject)));
+    d.subjectKeys = Object.keys(subjectLookup(d)).filter(k => DEFAULT_SUBJECT_KEYS.includes(k) || used.has(k));
+  }
+  return d;
+}
+""")
+s, n = re.subn(r"const SUBJECT_SHORT = \{[^}]*\};", "const SUBJECT_SHORT = { trk:'Türkçe', mat:'Mat', hay:'Hayat', sci:'Fen', sbl:'Sosyal', ink:'İnkılap', ing:'İngilizce',\n"
+               "  alm:'Almanca', fra:'Fransızca', ita:'İtalyanca', rel:'Din', art:'Sanat', mus:'Müzik', gym:'Beden', tec:'Tekno', bil:'Bilişim',\n"
+               "  edb:'Edebiyat', sto:'Tarih', geo:'Coğrafya', fiz:'Fizik', kim:'Kimya', biy:'Biyoloji', fel:'Felsefe', oku:'Okuma' };", s)
+assert n == 1
+rep("const label = sub ? SUBJECT_SHORT[sub] : it.title;", "const label = sub ? (SUBJECT_SHORT[sub] || SUBJECTS[sub].name) : it.title;")
+# Seçili çocuğun dersleri: her çizimde güncel; form varsayılanları o çocuğun derslerinden
+rep("function renderAll(){\n  renderHeader(); renderNav();", "function renderAll(){\n  syncSubjects();\n  renderHeader(); renderNav();")
+rep("function renderGorev(){\n", "function renderGorev(){\n  { const ks = Object.keys(SUBJECTS); if (!ks.includes(tfSub)) tfSub = ks[0]; if (gfSub !== 'all' && !ks.includes(gfSub)) gfSub = 'all'; }\n")
+rep("function renderPlanla(){\n", "function renderPlanla(){\n  { const ks = Object.keys(SUBJECTS); if (!ks.includes(efSub)) efSub = ks[0]; }\n")
+rep("function renderDersler(){\n", "function renderDersler(){\n  if (derSubject !== 'all' && !Object.keys(SUBJECTS).includes(derSubject)) derSubject = 'all';\n")
+for v in ("t", "e"):
+    rep(f"const subOpts = (SUBJECTS[{v}.subject] ? '' : '<option value=\"' + esc({v}.subject || '') + '\" selected>' + esc({v}.subject || '— Ders yok —') + '</option>') +",
+        f"const subOpts = (Object.keys(SUBJECTS).includes({v}.subject) ? '' : '<option value=\"' + esc({v}.subject || '') + '\" selected>' + esc((SUBJECTS[{v}.subject] || {{}}).name || {v}.subject || '— Ders yok —') + '</option>') +")
+# Toplu eklemede Türk okulu dersleri de tanınsın (önce gelenler önce eşleşir)
+rep("const BULK_SUBJECTS = {\n", "const BULK_SUBJECTS = {\n  ink: ['inkılap tarihi','inkılap','inkilap'],\n  trk: ['türkçe','turkce'],\n  edb: ['türk dili ve edebiyatı','edebiyat'],\n"
+    "  sbl: ['sosyal bilgiler','sosyal'],\n  hay: ['hayat bilgisi','hayat'],\n  bil: ['bilişim teknolojileri','bilişim','bilisim'],\n"
+    "  alm: ['almanca','deutsch'],\n  fiz: ['fizik'],\n  kim: ['kimya'],\n  biy: ['biyoloji'],\n  fel: ['felsefe'],\n  oku: ['kitap okuma','okuma'],\n")
 
 # ---------------------------------------------------------------- Kelime Avı yok ---
 # Bu aile için İtalyanca günlük kelime oyunu istenmedi (04 Ara): bölüm ve ana ekran kartı kaldırılır.
@@ -330,6 +406,7 @@ function childrenSettingsHtml(){
           '<div><label class="lbl">Görünen ad</label><input id="ch-nick-' + c.id + '" class="inp" maxlength="20" placeholder="Takma ad" value="' + esc(c.data.student.nickname || '') + '"></div>' +
         '</div>' +
         '<div><label class="lbl">Sınıf</label><input id="ch-grade-' + c.id + '" class="inp" maxlength="30" placeholder="ör. 7. Sınıf" value="' + esc(c.data.student.grade || '') + '"></div>' +
+        '<button onclick="editChildSubjects(\'' + c.id + '\')" class="w-full py-2 rounded-full bg-surface-container-high text-[12px] font-extrabold text-on-surface flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-base text-primary-container">menu_book</span>Dersler (' + ((c.data.subjectKeys || []).length) + ')</button>' +
       '</div>').join('') +
     '<button onclick="saveChildren()" class="btn-green"><span class="material-symbols-outlined">save</span>Bilgileri Kaydet</button>' +
     (family.children.length < MAX_CHILDREN ? '<button onclick="addChild()" class="btn-ghost"><span class="material-symbols-outlined">person_add</span>Çocuk Ekle</button>' : '') +
@@ -376,6 +453,90 @@ function deleteChild(id){
     save(); renderAll(); toast('Çocuk silindi');
   }, 'Sil');
 }
+/* Ayarlar: seçili çocuğun dersleri (sınıf hazırları, tek tek seçim, kendi dersini ekleme). */
+const CUSTOM_SUBJECT_ICONS = ['school','smart_toy','theater_comedy','piano','draw','sports_gymnastics','pool','sports_tennis','emoji_objects','star','calculate','science','language','music_note','palette','computer'];
+let sjIcon = 'school';
+function subjectUsage(d){
+  const u = {};
+  (d.tasks || []).concat(d.exams || []).forEach(x => { if (x.subject) u[x.subject] = (u[x.subject] || 0) + 1; });
+  return u;
+}
+function orderedSubjectKeys(d, keys){ const set = new Set(keys); return Object.keys(subjectLookup(d)).filter(k => set.has(k)); }
+function subjectsSettingsHtml(){
+  const c = activeChild(), d = c.data, lookup = subjectLookup(d), on = new Set(d.subjectKeys || []), used = subjectUsage(d);
+  const keys = Object.keys(SUBJECT_CATALOG).concat(Object.keys(d.customSubjects || {}));
+  return '<section id="subj-section" class="card flex flex-col gap-3">' +
+    '<h3 class="text-[16px] font-extrabold text-primary flex items-center gap-2"><img src="' + childAvatar(c) + '" class="w-7 h-7 rounded-full" alt="">' + esc(kimin(childName(c))) + ' Dersleri</h3>' +
+    '<p class="text-[12px] font-semibold text-on-surface-variant">Görev, sınav ve programda yalnızca işaretli dersler çıkar. Başka bir çocuğun derslerini düzenlemek için üstten onu seç. Sınıfa göre hızlı seçim:</p>' +
+    '<div class="flex flex-wrap gap-1.5">' + SUBJECT_PRESETS.map(p => '<button onclick="applySubjectPreset(\'' + p.id + '\')" class="px-3 py-1.5 rounded-full bg-surface-container-high text-on-surface text-[12px] font-extrabold">' + p.label + '</button>').join('') + '</div>' +
+    '<div class="grid grid-cols-2 gap-1.5">' + keys.map(k => {
+      const sj = lookup[k], custom = !SUBJECT_CATALOG[k];
+      return '<label class="flex items-center gap-2 p-2 rounded-lg cursor-pointer ' + (on.has(k) ? 'bg-primary-container/10 ring-1 ring-primary-container/40' : 'bg-surface-container-lowest') + '">' +
+        '<input type="checkbox" class="accent-fuchsia-400 w-4 h-4 shrink-0"' + (on.has(k) ? ' checked' : '') + ' onchange="toggleSubject(\'' + k + '\', this.checked)">' +
+        '<span class="material-symbols-outlined text-base shrink-0 ' + (on.has(k) ? 'text-primary-container' : 'text-on-surface-variant') + '">' + sj.icon + '</span>' +
+        '<span class="text-[12px] font-bold text-on-surface leading-tight min-w-0 flex-1">' + esc(sj.name) + (used[k] ? ' <span class="text-[10px] font-semibold text-on-surface-variant">(' + used[k] + ')</span>' : '') + '</span>' +
+        (custom && !used[k] ? '<button onclick="event.preventDefault();deleteCustomSubject(\'' + k + '\')" class="text-error shrink-0 leading-none" aria-label="Dersi sil"><span class="material-symbols-outlined text-base">close</span></button>' : '') +
+      '</label>';
+    }).join('') + '</div>' +
+    '<div class="rounded-lg bg-surface-container-lowest p-3 flex flex-col gap-2">' +
+      '<label class="lbl">Listede olmayan bir ders ekle</label>' +
+      '<div class="flex flex-wrap gap-1" id="sj-icons">' + CUSTOM_SUBJECT_ICONS.map(i => '<button onclick="pickSubjectIcon(this, \'' + i + '\')" class="w-8 h-8 rounded-lg flex items-center justify-center ' + (i === sjIcon ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container-high text-on-surface-variant') + '"><span class="material-symbols-outlined text-base">' + i + '</span></button>').join('') + '</div>' +
+      '<div class="flex gap-2"><input id="sj-name" class="inp flex-1" maxlength="30" placeholder="ör. Robotik, Satranç, Piyano">' +
+      '<button onclick="addCustomSubject()" class="px-4 rounded-full bg-primary-container text-on-primary-container text-[13px] font-extrabold shrink-0">Ekle</button></div>' +
+    '</div>' +
+  '</section>';
+}
+function rerenderKeepScroll(){ const y = window.scrollY; renderAll(); window.scrollTo(0, y); }
+function pickSubjectIcon(btn, icon){
+  sjIcon = icon;
+  $$('#sj-icons button').forEach(b => { const on = b === btn; b.classList.toggle('bg-primary-container', on); b.classList.toggle('text-on-primary-container', on); b.classList.toggle('bg-surface-container-high', !on); b.classList.toggle('text-on-surface-variant', !on); });
+}
+function toggleSubject(key, on){
+  if (ui.role !== 'parent') return;
+  const set = new Set(state.subjectKeys || []);
+  if (on) set.add(key);
+  else { if (set.size <= 1) { toast('⚠️ En az bir ders seçili kalmalı'); rerenderKeepScroll(); return; } set.delete(key); }
+  state.subjectKeys = orderedSubjectKeys(state, [...set]);
+  save(); rerenderKeepScroll();
+}
+function applySubjectPreset(id){
+  if (ui.role !== 'parent') return;
+  const p = SUBJECT_PRESETS.find(x => x.id === id); if (!p) return;
+  const keepCustom = Object.keys(state.customSubjects || {}).filter(k => (state.subjectKeys || []).includes(k));
+  state.subjectKeys = orderedSubjectKeys(state, p.keys.concat(keepCustom));
+  save(); rerenderKeepScroll(); toast('📚 ' + childName(activeChild()) + ': ' + p.label + ' dersleri seçildi');
+}
+function addCustomSubject(){
+  if (ui.role !== 'parent') return;
+  const name = (($('#sj-name') || {}).value || '').trim();
+  if (!name) { toast('⚠️ Ders adını yaz'); return; }
+  const low = name.toLocaleLowerCase('tr-TR');
+  const same = Object.entries(subjectLookup(state)).find(([k, v]) => v.name.toLocaleLowerCase('tr-TR') === low);
+  if (same) {
+    state.subjectKeys = orderedSubjectKeys(state, (state.subjectKeys || []).concat(same[0]));
+    save(); rerenderKeepScroll(); toast('Bu ders zaten listede — işaretlendi'); return;
+  }
+  const key = 'c' + uid();
+  state.customSubjects[key] = { name, icon: sjIcon || 'school', it: name };
+  state.subjectKeys = orderedSubjectKeys(state, (state.subjectKeys || []).concat(key));
+  save(); rerenderKeepScroll(); toast('📚 ' + name + ' eklendi');
+}
+function deleteCustomSubject(key){
+  if (ui.role !== 'parent' || !state.customSubjects[key]) return;
+  if (subjectUsage(state)[key]) { toast('Bu derste görev/sınav var; silmek yerine işaretini kaldır'); return; }
+  if ((state.subjectKeys || []).length <= 1 && state.subjectKeys.includes(key)) { toast('⚠️ En az bir ders seçili kalmalı'); return; }
+  const name = state.customSubjects[key].name;
+  delete state.customSubjects[key];
+  state.subjectKeys = (state.subjectKeys || []).filter(k => k !== key);
+  save(); rerenderKeepScroll(); toast(name + ' silindi');
+}
+function editChildSubjects(id){
+  if (ui.role !== 'parent') return;
+  if (!applyChildrenForm()) return;
+  setActiveChild(id); renderAll();
+  const el = $('#subj-section');
+  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' });
+}
 /* Her çocuk için süresi geçen görev ve sınav alarmı kontrolü (seçili olmayanlar sessiz). */
 function familyChecks(){
   const act = activeChild();
@@ -406,7 +567,7 @@ pin_notify = pin_notify.replace("Cihazda ve bulutta düz metin değil", "Tüm ç
 cut("function renderAyarlar(){", "function savePin(){", "function renderAyarlar(){\n"
     "  $('#main').innerHTML = '<div class=\"flex flex-col w-full px-gutter gap-space-lg pb-6\">' +\n"
     "    '<h2 class=\"text-[22px] font-extrabold text-primary flex items-center gap-2\"><span class=\"material-symbols-outlined text-primary-container\">settings</span>Ayarlar</h2>' +\n"
-    "    /* Çocuklar */\n    childrenSettingsHtml() +\n"
+    "    /* Çocuklar */\n    childrenSettingsHtml() +\n    /* Seçili çocuğun dersleri */\n    subjectsSettingsHtml() +\n"
     + pin_notify + yedek +
     "    '<p class=\"text-center text-[11px] font-semibold text-outline-variant\">Ödev Avcısı · Aile • veriler yalnızca bu cihazda saklanır 💚</p>' +\n"
     "  '</div>';\n}\n")
@@ -435,7 +596,7 @@ function importData(input){
       } else if (s && s.version && Array.isArray(s.tasks)) {
         const c = activeChild();
         askConfirm('Yedeği yükle', childName(c) + ' profilinin verileri bu yedektekilerle değiştirilecek. Diğer çocuklar etkilenmez. Devam?', () => {
-          c.data = migrate(s); c.data.settings = family.settings; state = c.data;
+          c.data = ensureSubjects(migrate(s)); c.data.settings = family.settings; state = c.data;
           save(); renderAll(); toast('✅ Yedek ' + childName(c) + ' profiline yüklendi');
         }, 'Yükle');
       } else throw new Error('Geçersiz dosya');
@@ -523,7 +684,9 @@ rep("accent-orange-500", "accent-fuchsia-400", 2)
 # Ders renkleri: pastel ve birbirinden ayırt edilebilir
 s, n = re.subn(r"const SUBJECT_COLORS = \{[^}]*\};",
                "const SUBJECT_COLORS = { mat:'#ff7eb6', ita:'#ffb38f', sci:'#b77cff', sto:'#f4a3a3', geo:'#7fd8c4', ing:'#8fb8ff',\n"
-               "  fra:'#c9a7ff', art:'#ff9ee8', mus:'#ffd36e', tec:'#a5d98a', rel:'#d4b8a8', gym:'#ffa26b' };", s)
+               "  fra:'#c9a7ff', art:'#ff9ee8', mus:'#ffd36e', tec:'#a5d98a', rel:'#d4b8a8', gym:'#ffa26b', trk:'#ff8fa3', hay:'#9be3a9',\n"
+               "  sbl:'#f7c59f', ink:'#ff6b6b', alm:'#c0a4ff', edb:'#e8a0bf', fiz:'#8fd3ff', kim:'#b5e48c', biy:'#99e2b4', fel:'#d0b3ff',\n"
+               "  oku:'#ffd6a5', bil:'#7ad7f0' };", s)
 assert n == 1
 for old in ("#00ff88", "#fe6b00", "#7bd0ff", "#0f131d", "rgba(0,255,136", "rgba(254,107,0", "accent-orange"):
     assert old not in s, old + " kaldı"
