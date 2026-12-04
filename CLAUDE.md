@@ -141,6 +141,8 @@ secrets into this public repo. Everything below is in Turkish. Start with §0.1.
 |---|---|
 | `index.html` | **Tüm uygulama** (~3400 satır): HTML + Tailwind CDN + tek `<script>`. |
 | `scripts/argo_sync.py` | Argo → Firebase senkron betiği (GitHub Actions'ta çalışır). |
+| `aile/index.html` | **Ödev Avcısı · Aile**: boş, çok çocuklu, bağlantısız sürüm (bkz. §14). |
+| `scripts/build_aile.py` | `index.html`'den `aile/index.html`'i üreten dönüştürücü (bkz. §14). |
 | `.github/workflows/argo-sync.yml` | Cron `7 5,12,15,18 * * *` (UTC) + elle `workflow_dispatch`. |
 | `.github/workflows/build-apk.yml` | Capacitor Android debug APK (yalnızca paket/config değişince). |
 | `capacitor.config.js`, `package.json` | Android sarmalayıcı; `server.url` = Pages adresi. |
@@ -562,6 +564,8 @@ curl -sS "https://serkanarslansoy-svg.github.io/OdevTakip/?v=$(date +%s)" | grep
 - 16 Kas: Sınav düzenleme formu (Takvim + Planla; not/Boss değişince XP farkı) (c67c6b6).
 - 24 Kas: Argo uygulama API'si kapandı (17 Kas'tan beri 503) → Famiglia web API'sine geçildi,
   yedek yollar + şifre hatasında dur (0c7f93c). İlk çalışmada 157 ödev, 33 promemoria, 31 not.
+- 04 Ara: **Ödev Avcısı · Aile** (`aile/`): boş, veli + birden fazla çocuk (vars. 3), bağlantısız
+  sürüm; `scripts/build_aile.py` ile ana uygulamadan üretildi (bkz. §14).
 - 28 Kas: Bu `CLAUDE.md` eklendi (kullanıcının Claude hesabı değişeceği için kalıcı hafıza);
   İngilizce özet, "yeni oturuma başlarken" listesi, sözlük ve depo için `README.md` eklendi.
 
@@ -604,3 +608,54 @@ Her anlamlı değişiklikten sonra:
 3. Veri modeli değiştiyse §4'ü, Argo akışı değiştiyse §7'yi güncelle.
 4. Tamamlanan açık işleri §12'den sil, yenilerini ekle.
 5. Gizli bilgi yazmadığından emin ol.
+
+---
+
+## 14. Ödev Avcısı · Aile (`aile/`) — boş, çok çocuklu sürüm
+
+**Ne:** Kullanıcının isteği (04 Ara 2026): *"Bu platformun aynısından boş versiyon: veli girişi ve
+3 çocuk girişi, veli çocukların ismini düzenleyebilir, birden fazla çocuk ve her biri için ödev
+takibi. Şimdilik hiçbir bağlantısı olmayacak."*
+**Adres:** https://serkanarslansoy-svg.github.io/OdevTakip/aile/ — ana uygulamadan bağımsız.
+
+**Ana uygulamadan farkları:**
+- **Bağlantı yok:** Firebase SDK/senkronu, Aile Hesabı, Argo (kart, notlar, ayarlar) tamamen çıkarıldı.
+  `FB` ve `setSyncUI` yalnızca boş taslak. Veri sadece cihazda (localStorage); yedek: Ayarlar → Dışa/İçe Aktar.
+- **Kişisel veri yok:** gerçek görev/sınav/okul programı yok (`realTasks/realExams/realSchedule` boş),
+  aile fotoğrafları (avatarlar) yerine emoji avatarlar (`emojiAvatar`, `AVATAR_EMOJIS`). Bu sürüm
+  başkalarıyla paylaşılabilir olmalı; **içine kişisel bilgi ekleme.**
+- **Aile veri modeli:** `family = { version:1, settings:{pinHash,pinDefault,notify}, activeId,
+  children:[{ id, avatar, color, data }] }`. `data` ana uygulamadaki tek çocuklu `state` ile aynı
+  biçimdedir (version 11, `migrate()` aynen kullanılır). **`state` her an seçili çocuğun `data`'sını
+  gösterir**; bu yüzden ana uygulamanın bütün ekran/iş kodu değişmeden çalışır. `settings` tüm
+  çocuklarda aynı nesnedir (PIN ortak); kayıtta yalnızca `family.settings` olarak bir kez yazılır.
+  Yardımcılar: `loadFamily`, `normalizeFamily`, `seedFamily` (3 boş çocuk: "Çocuk 1/2/3"),
+  `newChild`, `familyJSON`, `saveFamily`, `activeChild`, `childById`, `childName`,
+  `setActiveChild`, `withChild(c, fn)` (geçici olarak başka çocuğun verisiyle çalıştır).
+- **localStorage anahtarları farklı:** `odevAvciAileV1`, `odevAvciAileUIV1` (aynı sitedeki ana
+  uygulamanın `odevAvciStateV1` verisine dokunmamak için). Oturum bayrağı: sessionStorage `odevAvciAileGiris`.
+- **Giriş:** Her yeni açılışta "Kim giriyor?" ekranı (`openProfilePicker`): çocuk kartları (PIN'siz)
+  + "Veli Girişi (PIN)". Yeni açılışta veli modu kapanır, PIN yeniden istenir. Başlıktaki çocuk
+  düğmesi profil seçiciyi açar.
+- **Veli:** Bütün veli ekranlarının üstünde çocuk seçici çubuk (`childBar`, render fonksiyonları
+  sarmalanarak eklenir); Panelde **Aile Özeti** (`familySummaryCard`: her çocuğun LVL, XP, altın,
+  aktif/yapılmadı, bekleyen onay). Ayarlar → **Çocuklar** (`childrenSettingsHtml`): ad, görünen ad,
+  sınıf, avatar; **Çocuk Ekle** (en fazla `MAX_CHILDREN = 6`), sil (en az 1 kalır).
+- **Otomatik kontroller her çocuk için:** `familyChecks()` (60 sn'de bir) tüm çocuklarda
+  `checkAlarms()` + `autoMissCheck(quiet)` çalıştırır; seçili olmayan çocuk için ekran yenilenmez,
+  bildirimde çocuğun adı yazar.
+- **Türkçe ekler:** `kimin(ad)` ("Ali'nin", "Can'ın", "Çocuk 1'in"), `kime(ad)` ("Ali'ye", "Can'a").
+  İsimden sonra ek gelen yerlerde bunları kullan (sabit `'un` / `"nin` yazma).
+- **Yedek:** Dışa Aktar tüm aileyi yazar. İçe Aktar hem aile yedeğini hem de **ana uygulamanın tek
+  çocuklu yedeğini** (seçili çocuğun profiline) kabul eder.
+- Aynı kalanlar: oyun kuralları (§5), görev/sınav akışları, Kelime Avı (İtalyanca), PDF, toplu ekleme.
+
+**Nasıl üretildi / güncellenir:** `python3 scripts/build_aile.py index.html aile/index.html`.
+Betik ana `index.html` üzerinde hedefli değişiklikler yapar; her değişiklik metnin varlığını
+`assert` ile denetler ve sonda yasak kelimeleri (fotoğraf avatarları, Firebase/Argo, gerçek isimler)
+tarar. Ana uygulamaya eklenen bir özelliği aileye taşımak için betiği yeniden çalıştır; bir `assert`
+patlarsa ilgili değişikliği yeni koda göre güncelle. **Aileye özel değişiklikleri doğrudan
+`aile/index.html`'e değil betiğe yaz** (yoksa bir sonraki üretimde kaybolur); sonra yeniden üret ve
+§8.1'deki gibi test et (profil seçici, veli PIN 1234, çocuk ekleme/silme/isim, çocuklar arası veri
+ayrılığı, dış istek olmaması).
+

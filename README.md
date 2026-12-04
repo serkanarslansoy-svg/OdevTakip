@@ -7,6 +7,8 @@ sınavları planlar. Okulun **Argo DidUP** sistemindeki ödevler, öğretmen hat
 
 **Uygulama:** https://serkanarslansoy-svg.github.io/OdevTakip/
 
+**Ödev Avcısı · Aile** (boş, birden fazla çocuklu, bağlantısız sürüm): https://serkanarslansoy-svg.github.io/OdevTakip/aile/
+
 ## Belgeler
 
 | Dosya | Kimin için | İçerik |
@@ -17,6 +19,7 @@ sınavları planlar. Okulun **Argo DidUP** sistemindeki ödevler, öğretmen hat
 ## Kısaca teknik yapı
 
 - `index.html`: uygulamanın tamamı (tek dosya, derleme yok; Tailwind CDN, Firebase Realtime DB).
+- `aile/index.html`: veli + birden fazla çocuk, boş ve bağlantısız sürüm (`scripts/build_aile.py` ile üretilir).
 - `scripts/argo_sync.py` + `.github/workflows/argo-sync.yml`: Argo → Firebase senkronu
   (GitHub Actions, günde 4 kez + elle).
 - `capacitor.config.js`, `.github/workflows/build-apk.yml`: siteyi açan Android sarmalayıcı.
