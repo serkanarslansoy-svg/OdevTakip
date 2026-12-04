@@ -565,7 +565,8 @@ curl -sS "https://serkanarslansoy-svg.github.io/OdevTakip/?v=$(date +%s)" | grep
 - 24 Kas: Argo uygulama API'si kapandı (17 Kas'tan beri 503) → Famiglia web API'sine geçildi,
   yedek yollar + şifre hatasında dur (0c7f93c). İlk çalışmada 157 ödev, 33 promemoria, 31 not.
 - 04 Ara: **Ödev Avcısı · Aile** (`aile/`): boş, veli + birden fazla çocuk (vars. 3), bağlantısız
-  sürüm; `scripts/build_aile.py` ile ana uygulamadan üretildi (bkz. §14).
+  sürüm; `scripts/build_aile.py` ile ana uygulamadan üretildi (bkz. §14). Aynı gün feminen palet
+  (pembe/lila/şeftali, mürdüm zemin) ve Dersler arama kutusunda simgenin yazıyla çakışması düzeltildi.
 - 28 Kas: Bu `CLAUDE.md` eklendi (kullanıcının Claude hesabı değişeceği için kalıcı hafıza);
   İngilizce özet, "yeni oturuma başlarken" listesi, sözlük ve depo için `README.md` eklendi.
 
@@ -649,6 +650,11 @@ takibi. Şimdilik hiçbir bağlantısı olmayacak."*
 - **Yedek:** Dışa Aktar tüm aileyi yazar. İçe Aktar hem aile yedeğini hem de **ana uygulamanın tek
   çocuklu yedeğini** (seçili çocuğun profiline) kabul eder.
 - Aynı kalanlar: oyun kuralları (§5), görev/sınav akışları, Kelime Avı (İtalyanca), PDF, toplu ekleme.
+- **Renk paleti (04 Ara, "3 kız olacağından biraz daha feminen"):** koyu tema korunur; zeminler
+  lacivert → mürdüm/erik (`#1a1120`…), primary neon yeşil → **pembe** (`#ff7eb6`), secondary turuncu →
+  **lila** (`#b77cff`), tertiary gök mavisi → **şeftali** (`#ffb38f`); ders renkleri pastel. Betikte
+  tek bir `PALETTE` sözlüğüyle (tüm `#rrggbb` + parlama `rgba`) uygulanır; yeni bir renk eklenirse oraya ekle.
+  Varsayılan avatarlar 🦄 🐱 🐰 …; avatar rengi sıradan gelir (`AVATAR_COLORS`).
 
 **Nasıl üretildi / güncellenir:** `python3 scripts/build_aile.py index.html aile/index.html`.
 Betik ana `index.html` üzerinde hedefli değişiklikler yapar; her değişiklik metnin varlığını

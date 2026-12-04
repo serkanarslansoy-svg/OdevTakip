@@ -54,8 +54,8 @@ i = s.index("const AVATAR_SERKAN = ")
 j = s.index("const avatarFor = role => role === 'parent' ? AVATAR_SERKAN : AVATAR_RUZ;")
 j = s.index("\n", j) + 1
 s = s[:i] + r"""/* ---------- Avatarlar: fotoğraf yok, emoji + renk ---------- */
-const AVATAR_EMOJIS = ['🦊','🐼','🦁','🐯','🐸','🐧','🦄','🐙','🐨','🐵','🐶','🐱','🐰','🐲','🦖','🚀','⚽','🎮'];
-const AVATAR_COLORS = ['#00ff88','#fe6b00','#7bd0ff','#b388ff','#ffd54f','#ff7ad9'];
+const AVATAR_EMOJIS = ['🦄','🐱','🐰','🦋','🌸','🐼','🦊','🐨','🌈','🎀','🐬','🍓','⭐','🌙','👑','🐣','🎨','🐧'];
+const AVATAR_COLORS = ['#ff7eb6','#b77cff','#ffb38f','#7fd8c4','#ffd36e','#ff9ee8'];
 function emojiAvatar(emoji, color){
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="' + color + '" fill-opacity="0.28"/>' +
     '<text x="32" y="43" font-size="32" text-anchor="middle" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif">' + emoji + '</text></svg>';
@@ -131,7 +131,9 @@ function normalizeFamily(f){
   f.children.forEach((c, i) => {
     c.id = c.id || uid();
     c.avatar = c.avatar || AVATAR_EMOJIS[i % AVATAR_EMOJIS.length];
-    c.color = c.color || AVATAR_COLORS[i % AVATAR_COLORS.length];
+    /* İlk sürümün varsayılan avatarları (adı hiç değiştirilmemiş çocuklarda) yenileriyle değişir. */
+    if (['🦊','🐼','🦁'][i] === c.avatar && /^Çocuk \d+$/.test((c.data.student || {}).name || '')) c.avatar = AVATAR_EMOJIS[i];
+    c.color = AVATAR_COLORS[i % AVATAR_COLORS.length];   // renk sıradan gelir (palet değişince eskiler kalmasın)
     c.data = migrate(c.data);
     c.data.settings = f.settings;   // ortak nesne: PIN değişince tüm çocuklarda geçerli
   });
@@ -434,6 +436,42 @@ renderAll();
 familyChecks();
 if (!hasEntered()) openProfilePicker();
 """)
+
+# ---------------------------------------------------------------- renk paleti ---
+# Aile sürümü 3 kız için daha feminen: koyu tema korunur; lacivert -> mürdüm/erik,
+# neon yeşil (primary) -> pembe, turuncu (secondary) -> lila, gök mavisi (tertiary) -> şeftali.
+PALETTE = {
+    # zeminler ve metin
+    "#0f131d": "#1a1120", "#0a0e18": "#130b18", "#070a11": "#0c0610", "#171b26": "#22162a",
+    "#1c1f2a": "#281a31", "#262a35": "#33233d", "#313540": "#3e2c49", "#353944": "#43304f",
+    "#2c303b": "#352840", "#dfe2f1": "#f6e9f2", "#b9cbb9": "#d9c2d3", "#849585": "#a48a9f",
+    "#3b4b3d": "#54404f",
+    # primary: neon yeşil -> pembe
+    "#00ff88": "#ff7eb6", "#00e479": "#ff5ca3", "#60ff99": "#ffa6cd", "#f1ffef": "#fff0f7",
+    "#007139": "#7a1f4c", "#003919": "#4a0d2c", "#006d37": "#b02e6c", "#005228": "#8a2257",
+    "#00210c": "#3a0820",
+    # secondary: turuncu -> lila
+    "#fe6b00": "#b77cff", "#ffb693": "#dcbcff", "#ffdbcc": "#efdcff", "#561f00": "#2f0d55",
+    "#572000": "#4b1d80", "#7a3000": "#5d2a99", "#351000": "#22083f",
+    # tertiary: gök mavisi -> şeftali
+    "#7bd0ff": "#ffb38f", "#c4e7ff": "#ffd8c6", "#bae4ff": "#ffd3bd", "#f8fbff": "#fff7f2",
+    "#001e2c": "#3a1406", "#00354a": "#4d1d0b", "#004c69": "#6b2c12", "#00698f": "#8a3c1a",
+    # PDF (beyaz kâğıt) vurguları
+    "#00a85a": "#e0569a", "#1f5f3a": "#8a2257", "#14532d": "#7a1f4c", "#eef7f1": "#fdeef5",
+    "#c25100": "#7b3fc4", "#f0a35e": "#c9a7ff", "#fff6ee": "#f8f1ff",
+}
+s = re.sub(r"#[0-9a-fA-F]{6}\b", lambda m: PALETTE.get(m.group(0).lower(), m.group(0)), s)
+for a, b in {"rgba(0,255,136": "rgba(255,126,182", "rgba(254,107,0": "rgba(183,124,255",
+             "rgba(255,107,0": "rgba(183,124,255", "rgba(255,68,0": "rgba(150,80,240"}.items():
+    s = s.replace(a, b)
+rep("accent-orange-500", "accent-fuchsia-400", 2)
+# Ders renkleri: pastel ve birbirinden ayırt edilebilir
+s, n = re.subn(r"const SUBJECT_COLORS = \{[^}]*\};",
+               "const SUBJECT_COLORS = { mat:'#ff7eb6', ita:'#ffb38f', sci:'#b77cff', sto:'#f4a3a3', geo:'#7fd8c4', ing:'#8fb8ff',\n"
+               "  fra:'#c9a7ff', art:'#ff9ee8', mus:'#ffd36e', tec:'#a5d98a', rel:'#d4b8a8', gym:'#ffa26b' };", s)
+assert n == 1
+for old in ("#00ff88", "#fe6b00", "#7bd0ff", "#0f131d", "rgba(0,255,136", "rgba(254,107,0", "accent-orange"):
+    assert old not in s, old + " kaldı"
 
 # ---------------------------------------------------------------- son kontroller ---
 for bad in ("AVATAR_SERKAN", "AVATAR_RUZ", "firebase", "Firebase", "argoInbox", "argoSync", "Rüzgar", "Ruz", "Serkan", "Terza", "fbPush", "fbConnect", "gstatic"):
