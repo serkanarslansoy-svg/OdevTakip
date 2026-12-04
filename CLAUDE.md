@@ -567,6 +567,7 @@ curl -sS "https://serkanarslansoy-svg.github.io/OdevTakip/?v=$(date +%s)" | grep
 - 04 Ara: **Ödev Avcısı · Aile** (`aile/`): boş, veli + birden fazla çocuk (vars. 3), bağlantısız
   sürüm; `scripts/build_aile.py` ile ana uygulamadan üretildi (bkz. §14). Aynı gün feminen palet
   (pembe/lila/şeftali, mürdüm zemin) ve Dersler arama kutusunda simgenin yazıyla çakışması düzeltildi.
+  Ardından varsayılan isimler: çocuklar Bilge, Beyza, Beren; veli Özgür.
 - 28 Kas: Bu `CLAUDE.md` eklendi (kullanıcının Claude hesabı değişeceği için kalıcı hafıza);
   İngilizce özet, "yeni oturuma başlarken" listesi, sözlük ve depo için `README.md` eklendi.
 
@@ -623,8 +624,14 @@ takibi. Şimdilik hiçbir bağlantısı olmayacak."*
 - **Bağlantı yok:** Firebase SDK/senkronu, Aile Hesabı, Argo (kart, notlar, ayarlar) tamamen çıkarıldı.
   `FB` ve `setSyncUI` yalnızca boş taslak. Veri sadece cihazda (localStorage); yedek: Ayarlar → Dışa/İçe Aktar.
 - **Kişisel veri yok:** gerçek görev/sınav/okul programı yok (`realTasks/realExams/realSchedule` boş),
-  aile fotoğrafları (avatarlar) yerine emoji avatarlar (`emojiAvatar`, `AVATAR_EMOJIS`). Bu sürüm
-  başkalarıyla paylaşılabilir olmalı; **içine kişisel bilgi ekleme.**
+  aile fotoğrafları (avatarlar) yerine emoji avatarlar (`emojiAvatar`, `AVATAR_EMOJIS`). Ruz'un
+  ailesine ait hiçbir bilgi ekleme.
+- **Kimin için:** Kullanıcının isteğiyle (04 Ara) bu sürüm **Özgür**'ün ailesi için: varsayılan çocuk
+  isimleri **Bilge, Beyza, Beren** (`DEFAULT_CHILD_NAMES`), veli adı **Özgür** (`DEFAULT_PARENT_NAME`,
+  `family.parentName`; başlıktaki veli düğmesinde ve giriş ekranında görünür). Hepsi Ayarlar → **Aile
+  Üyeleri**'nden değiştirilebilir. Adı hiç değiştirilmemiş "Çocuk N" profilleri yüklenirken
+  varsayılan isimleri alır; elle verilmiş isimlere dokunulmaz. Silinen bir varsayılan çocuğun yerine
+  eklenen çocuk boştaki varsayılan adı alır. Bu sabitler `loadFamily()`'den ÖNCE tanımlı olmalı (TDZ).
 - **Aile veri modeli:** `family = { version:1, settings:{pinHash,pinDefault,notify}, activeId,
   children:[{ id, avatar, color, data }] }`. `data` ana uygulamadaki tek çocuklu `state` ile aynı
   biçimdedir (version 11, `migrate()` aynen kullanılır). **`state` her an seçili çocuğun `data`'sını
@@ -640,7 +647,7 @@ takibi. Şimdilik hiçbir bağlantısı olmayacak."*
   düğmesi profil seçiciyi açar.
 - **Veli:** Bütün veli ekranlarının üstünde çocuk seçici çubuk (`childBar`, render fonksiyonları
   sarmalanarak eklenir); Panelde **Aile Özeti** (`familySummaryCard`: her çocuğun LVL, XP, altın,
-  aktif/yapılmadı, bekleyen onay). Ayarlar → **Çocuklar** (`childrenSettingsHtml`): ad, görünen ad,
+  aktif/yapılmadı, bekleyen onay). Ayarlar → **Aile Üyeleri** (`childrenSettingsHtml`): veli adı; her çocuk için ad, görünen ad,
   sınıf, avatar; **Çocuk Ekle** (en fazla `MAX_CHILDREN = 6`), sil (en az 1 kalır).
 - **Otomatik kontroller her çocuk için:** `familyChecks()` (60 sn'de bir) tüm çocuklarda
   `checkAlarms()` + `autoMissCheck(quiet)` çalıştırır; seçili olmayan çocuk için ekran yenilenmez,

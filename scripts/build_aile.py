@@ -40,7 +40,7 @@ cut('        <div id="sync-dot"', '        <div class="inline-flex items-center 
 rep('''<button id="role-student" onclick="switchRole('student')" class="px-2.5 py-1.5 rounded-full text-[12px] font-extrabold transition-all flex items-center gap-1"><img src="" class="w-5 h-5 rounded-full object-cover" alt="Rüzgar">Ruz</button>''',
     '''<button id="role-student" onclick="switchRole('student')" class="px-2.5 py-1.5 rounded-full text-[12px] font-extrabold transition-all flex items-center gap-1" title="Profil değiştir"><img src="" class="w-5 h-5 rounded-full object-cover" alt=""><span id="role-student-name" class="max-w-[84px] truncate">Çocuk</span></button>''')
 rep('''<img src="" class="w-5 h-5 rounded-full object-cover" alt="Serkan">Veli</button>''',
-    '''<img src="" class="w-5 h-5 rounded-full object-cover" alt="">Veli</button>''')
+    '''<img src="" class="w-5 h-5 rounded-full object-cover" alt=""><span id="role-parent-name" class="max-w-[72px] truncate">Veli</span></button>''')
 rep('''   ÖDEV AVCISI — tek dosya uygulama
    Öğrenci (Ruz) + Veli (Komutan) modu, XP/Seri/Rozet,
    Sınav Boss Alarmları, localStorage + Firebase Realtime Sync''',
@@ -109,21 +109,26 @@ cut("/* ---------- Durum (State) ---------- */", "function migrate(s){", r"""/* 
 const LS_KEY = 'odevAvciAileV1';      // ana uygulamanın anahtarlarından farklı (aynı sitede çakışmasın)
 const LS_UI  = 'odevAvciAileUIV1';
 const MAX_CHILDREN = 6;
+/* Bu aile için varsayılan isimler (Ayarlar → Aile Üyeleri'nden değiştirilebilir).   (loadFamily'den önce tanımlı olmalı) */
+const DEFAULT_CHILD_NAMES = ['Bilge', 'Beyza', 'Beren'];
+const DEFAULT_PARENT_NAME = 'Özgür';
 let family = loadFamily();
 let state = activeChild().data;
 let ui = loadUI();
 
-function newChild(n){
+function newChild(n, name){
   const data = seedState();
-  data.student = { name: 'Çocuk ' + n, nickname: 'Çocuk ' + n, grade: '' };
+  name = name || DEFAULT_CHILD_NAMES[n - 1] || ('Çocuk ' + n);
+  data.student = { name, nickname: name, grade: '' };
   return { id: uid(), avatar: AVATAR_EMOJIS[(n - 1) % AVATAR_EMOJIS.length], color: AVATAR_COLORS[(n - 1) % AVATAR_COLORS.length], data };
 }
 function seedFamily(){
   return { version: 1, settings: { pinHash: hashPin('1234'), pinDefault: true, notify: false }, activeId: null,
-    children: [newChild(1), newChild(2), newChild(3)] };
+    parentName: DEFAULT_PARENT_NAME, children: [newChild(1), newChild(2), newChild(3)] };
 }
 function normalizeFamily(f){
   f.version = 1;
+  f.parentName = String(f.parentName || '').trim() || DEFAULT_PARENT_NAME;
   f.settings = Object.assign({ pinHash: hashPin('1234'), pinDefault: true, notify: false }, f.settings || {});
   delete f.settings['fire' + 'base'];  // ana uygulamadan gelen yedekteki bulut ayarı
   f.children = (f.children || []).filter(c => c && c.data && typeof c.data === 'object').slice(0, MAX_CHILDREN);
@@ -134,6 +139,11 @@ function normalizeFamily(f){
     /* İlk sürümün varsayılan avatarları (adı hiç değiştirilmemiş çocuklarda) yenileriyle değişir. */
     if (['🦊','🐼','🦁'][i] === c.avatar && /^Çocuk \d+$/.test((c.data.student || {}).name || '')) c.avatar = AVATAR_EMOJIS[i];
     c.color = AVATAR_COLORS[i % AVATAR_COLORS.length];   // renk sıradan gelir (palet değişince eskiler kalmasın)
+    /* Adı hiç değiştirilmemiş ("Çocuk 1/2/3") profiller varsayılan isimleri alır. */
+    const st = c.data.student || {};
+    if (DEFAULT_CHILD_NAMES[i] && /^Çocuk \d+$/.test(st.name || '') && (!st.nickname || st.nickname === st.name)) {
+      c.data.student = Object.assign({}, st, { name: DEFAULT_CHILD_NAMES[i], nickname: DEFAULT_CHILD_NAMES[i] });
+    }
     c.data = migrate(c.data);
     c.data.settings = f.settings;   // ortak nesne: PIN değişince tüm çocuklarda geçerli
   });
@@ -180,11 +190,11 @@ rep("    /* Argo'dan otomatik gelen ödevler */\n    argoInboxCard() +\n", "    
 
 # ---------------------------------------------------------------- başlık / rol ---
 rep("  $('#role-student img').src = AVATAR_RUZ;\n  $('#role-parent img').src = AVATAR_SERKAN;",
-    "  $('#role-student img').src = childAvatar();\n  $('#role-student-name').textContent = childName(activeChild());\n  $('#role-parent img').src = PARENT_AVATAR;")
+    "  $('#role-student img').src = childAvatar();\n  $('#role-student-name').textContent = childName(activeChild());\n  $('#role-parent img').src = PARENT_AVATAR;\n  $('#role-parent-name').textContent = family.parentName;")
 cut("function switchRole(role){", "function showView(v){", r"""function switchRole(role){
   if (role === 'parent') {
     if (ui.role === 'parent') return;
-    askPin(() => { ui.role = 'parent'; ui.view = 'panel'; saveUI(); markEntered(); renderAll(); toast('🛡️ Komutan Paneli açıldı'); });
+    askPin(() => { ui.role = 'parent'; ui.view = 'panel'; saveUI(); markEntered(); renderAll(); toast('🛡️ Hoş geldin ' + family.parentName + '! Komutan Paneli açıldı'); });
   } else {
     openProfilePicker();
   }
@@ -218,7 +228,7 @@ function openProfilePicker(){
     '<div class="text-center"><h3 class="text-[20px] font-extrabold text-primary">Kim giriyor? 👋</h3>' +
     '<p class="text-[12px] font-semibold text-on-surface-variant mt-1">Profilini seç</p></div>' +
     '<div class="grid ' + cols + ' gap-2">' + cards + '</div>' +
-    '<button onclick="closeDetail();switchRole(\'parent\')" class="btn-orange"><img src="' + PARENT_AVATAR + '" class="w-6 h-6 rounded-full" alt="">Veli Girişi (PIN)</button>' +
+    '<button onclick="closeDetail();switchRole(\'parent\')" class="btn-orange"><img src="' + PARENT_AVATAR + '" class="w-6 h-6 rounded-full" alt="">' + esc(family.parentName) + ' · Veli Girişi (PIN)</button>' +
   '</div>');
 }
 function enterChild(id){
@@ -262,8 +272,12 @@ function familySummaryCard(){
 function childrenSettingsHtml(){
   const emojiOpts = cur => AVATAR_EMOJIS.map(e => '<option value="' + e + '"' + (e === cur ? ' selected' : '') + '>' + e + '</option>').join('');
   return '<section class="card flex flex-col gap-3">' +
-    '<h3 class="text-[16px] font-extrabold text-primary flex items-center gap-2"><span class="material-symbols-outlined text-primary-container">family_restroom</span>Çocuklar</h3>' +
+    '<h3 class="text-[16px] font-extrabold text-primary flex items-center gap-2"><span class="material-symbols-outlined text-primary-container">family_restroom</span>Aile Üyeleri</h3>' +
     '<p class="text-[12px] font-semibold text-on-surface-variant">İsimleri düzenle, çocuk ekle ya da çıkar. Her çocuğun görevleri, sınavları, XP\'si, altını ve ödülleri ayrıdır.</p>' +
+    '<div class="rounded-lg bg-surface-container-lowest p-3 flex items-center gap-2.5">' +
+      '<img src="' + PARENT_AVATAR + '" class="w-10 h-10 rounded-full shrink-0" alt="">' +
+      '<div class="flex-1"><label class="lbl">Veli adı</label><input id="ch-parent" class="inp" maxlength="20" value="' + esc(family.parentName) + '"></div>' +
+    '</div>' +
     family.children.map(c =>
       '<div class="rounded-lg bg-surface-container-lowest p-3 flex flex-col gap-2' + (c.id === family.activeId ? ' ring-1 ring-primary-container/40' : '') + '">' +
         '<div class="flex items-center gap-2">' +
@@ -278,7 +292,7 @@ function childrenSettingsHtml(){
         '</div>' +
         '<div><label class="lbl">Sınıf</label><input id="ch-grade-' + c.id + '" class="inp" maxlength="30" placeholder="ör. 7. Sınıf" value="' + esc(c.data.student.grade || '') + '"></div>' +
       '</div>').join('') +
-    '<button onclick="saveChildren()" class="btn-green"><span class="material-symbols-outlined">save</span>Çocuk Bilgilerini Kaydet</button>' +
+    '<button onclick="saveChildren()" class="btn-green"><span class="material-symbols-outlined">save</span>Bilgileri Kaydet</button>' +
     (family.children.length < MAX_CHILDREN ? '<button onclick="addChild()" class="btn-ghost"><span class="material-symbols-outlined">person_add</span>Çocuk Ekle</button>' : '') +
   '</section>';
 }
@@ -290,6 +304,7 @@ function previewChildAvatar(id){
 function applyChildrenForm(){
   const val = (k, c) => { const el = $('#ch-' + k + '-' + c.id); return el ? String(el.value).trim() : null; };
   if (family.children.some(c => val('name', c) === '')) { toast('⚠️ Her çocuğun bir adı olmalı'); return false; }
+  const pe = $('#ch-parent'); if (pe && String(pe.value).trim()) family.parentName = String(pe.value).trim();
   family.children.forEach(c => {
     const name = val('name', c); if (name === null) return;
     c.data.student.name = name;
@@ -301,12 +316,13 @@ function applyChildrenForm(){
 }
 function saveChildren(){
   if (ui.role !== 'parent' || !applyChildrenForm()) return;
-  save(); renderAll(); toast('✅ Çocuk bilgileri kaydedildi');
+  save(); renderAll(); toast('✅ Aile bilgileri kaydedildi');
 }
 function addChild(){
   if (ui.role !== 'parent' || family.children.length >= MAX_CHILDREN) return;
   if (!applyChildrenForm()) return;
-  const c = newChild(family.children.length + 1);
+  const used = new Set(family.children.map(x => x.data.student.name));
+  const c = newChild(family.children.length + 1, DEFAULT_CHILD_NAMES.find(x => !used.has(x)) || ('Çocuk ' + (family.children.length + 1)));
   c.avatar = AVATAR_EMOJIS.find(e => !family.children.some(x => x.avatar === e)) || c.avatar;
   c.data.settings = family.settings;
   family.children.push(c);
@@ -389,7 +405,7 @@ function importData(input){
   reader.readAsText(f);
 }
 function resetData(){
-  askConfirm('TÜM VERİLERİ SİL', 'Bütün çocuk profilleri, görevler, XP, sınavlar, ödüller ve PIN silinir; uygulama ilk açılış hâline (3 boş çocuk profili) döner. Bu işlem geri alınamaz!', () => {
+  askConfirm('TÜM VERİLERİ SİL', 'Bütün çocuk profilleri, görevler, XP, sınavlar, ödüller ve PIN silinir; uygulama ilk açılış hâline (' + DEFAULT_CHILD_NAMES.join(', ') + ' boş profilleri) döner. Bu işlem geri alınamaz!', () => {
     family = normalizeFamily(seedFamily()); state = activeChild().data; save(); renderAll(); toast('Uygulama sıfırlandı');
   }, 'Sıfırla');
 }
