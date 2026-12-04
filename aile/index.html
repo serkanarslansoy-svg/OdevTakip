@@ -296,7 +296,7 @@ const SUBJECT_MAP = { mat:'mat', fen:'sci', tur:'ita', ing:'ing', sos:'sto', din
 
 /* Boş sürüm: hazır okul programı, ödev ve sınav yok; veli kendisi ekler. */
 function realSchedule(){ return []; }
-const LEVEL_TITLES = ['Çırak Avcı','Genç Avcı','Keskin Pençe','Gölgeler Avcısı','Siber Avcı','Veri Ustası','Kod Şövalyesi','Bilgi Savaşçısı','Efsane Muhafız','Boss Termonatör'];
+const LEVEL_TITLES = ['Minik Yıldız','Meraklı Kelebek','Parlak Kalem','Işıltılı Kâşif','Bilgi Perisi','Gökkuşağı Ustası','Elmas Zihin','Bilgi Prensesi','Zekâ Kraliçesi','Efsane Yıldız'];
 const TEMPLATES = [
   { t:'Yeni Nesil Test Çözümü', d:'20 Yeni Nesil Matematik sorusu çözülecek, boş sorular video çözümden taranacak.', s:'mat', diff:'boss',   xp:350 },
   { t:'20 Sayfa Kitap Okuma',  d:'Sakin ortamda 20 sayfa kitap okunacak ve ana fikir 2 cümleyle özetlenecek.',       s:'ita', diff:'normal', xp:150 },
@@ -1104,7 +1104,7 @@ function renderHome(){
         '<div class="flex items-center justify-between gap-2">' +
           '<div class="flex flex-col min-w-0">' +
             '<span class="text-[18px] font-extrabold text-primary">Selam ' + esc(state.student.nickname || state.student.name) + '! 🚀</span>' +
-            '<span class="text-[12px] font-semibold text-on-surface-variant"><span class="px-1.5 py-0.5 rounded bg-surface-container-high text-tertiary-fixed text-[12px] font-extrabold uppercase mr-1">' + esc(state.student.grade) + '</span> ' + activeCount + ' aktif görevin var</span>' +
+            '<span class="text-[12px] font-semibold text-on-surface-variant">' + (state.student.grade ? '<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-tertiary-fixed text-[12px] font-extrabold uppercase mr-1">' + esc(state.student.grade) + '</span> ' : '') + activeCount + ' aktif görevin var</span>' +
           '</div>' +
           '<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-lowest shadow-[0_0_16px_rgba(183,124,255,0.35)] shrink-0" style="animation:fireGlow 2s ease-in-out infinite;">' +
             '<span class="material-symbols-outlined text-secondary-container text-lg" style="font-variation-settings:\'FILL\' 1;">local_fire_department</span>' +
@@ -1129,8 +1129,6 @@ function renderHome(){
     bossAlarmCard() +
     /* Yapılmayan görevler */
     missedStudentCard() +
-    /* Günlük Kelime Avı */
-    vocabCard() +
     /* Bugünün Görevleri */
     '<div class="flex items-center justify-between pt-1">' +
       '<div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary-container text-xl">sports_score</span>' +
@@ -1417,7 +1415,7 @@ function renderProgram(){
     '<div class="card">' +
       '<div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary-container via-tertiary-fixed-dim to-secondary-container"></div>' +
       '<div class="flex items-start justify-between gap-2 mb-3 pt-1">' +
-        '<div><p class="text-[18px] font-extrabold text-primary">Orario Settimanale — Haftalık Program</p><p class="text-[12px] font-semibold text-on-surface-variant">' + esc(state.student.name) + ' • ' + esc(state.student.grade) + ' • Okul: 08:00-13:50</p></div>' +
+        '<div><p class="text-[18px] font-extrabold text-primary">Haftalık Program</p><p class="text-[12px] font-semibold text-on-surface-variant">' + esc(state.student.name) + (state.student.grade ? ' • ' + esc(state.student.grade) : '') + '</p></div>' +
       '</div>' + radar +
     '</div>' +
     '<div class="grid grid-cols-3 gap-1.5 p-1 bg-surface-container-lowest rounded-full shadow-[0_4px_0_#0c0610]">' +
@@ -1609,108 +1607,6 @@ function claimLevel10Reward(){
 function pendingTasks(){ return state.tasks.filter(t => t.status === 'pending'); }
 function pendingRedemptions(){ return state.redemptions.filter(r => r.status === 'pending'); }
 
-/* ---- Günlük Kelime Avı: her gün 10 İtalyanca kelime (A2/B1), günde bir kez ---- */
-/* en: İtalyanca kelime, tr: Türkçe karşılığı */
-const VOCAB = 'riuscire=başarmak|consiglio=tavsiye|spaventato=korkmuş|concordare=aynı fikirde olmak|permettere=izin vermek|quasi=neredeyse|già=zaten|nonostante=rağmen|arrabbiato=kızgın|annunciare=duyurmak|apparire=ortaya çıkmak|arrivare=varmak|attaccare=saldırmak|evitare=kaçınmak|sveglio=uyanık|prendere in prestito=ödünç almak|coraggioso=cesur|rompere=kırmak|ponte=köprü|luminoso=parlak|costruire=inşa etmek|occupato=meşgul|attento=dikkatli|portare=getirmek|festeggiare=kutlamak|secolo=yüzyıl|cambiare=değiştirmek|economico=ucuz|scegliere=seçmek|pulito=temiz|arrampicarsi=tırmanmak|costa=kıyı|raccogliere=toplamak|comodo=rahat|confrontare=karşılaştırmak|lamentarsi=şikâyet etmek|continuare=devam etmek|giusto=doğru|affollato=kalabalık|pericoloso=tehlikeli|buio=karanlık|decidere=karar vermek|profondo=derin|descrivere=tarif etmek|distruggere=yok etmek|sviluppare=geliştirmek|difficile=zor|sporco=kirli|sparire=kaybolmak|scoprire=keşfetmek|sogno=rüya|presto=erken|guadagnare=para kazanmak|facile=kolay|vuoto=boş|nemico=düşman|divertirsi=eğlenmek|abbastanza=yeterince|ambiente=çevre|scappare=kaçmak|evento=olay|costoso=pahalı|spiegare=açıklamak|famoso=ünlü|veloce=hızlı|paura=korku|campo=tarla|litigare=kavga etmek|riempire=doldurmak|finire=bitirmek|seguire=takip etmek|bosco=orman|dimenticare=unutmak|perdonare=affetmek|gratuito=ücretsiz|futuro=gelecek|regalo=hediye|obiettivo=hedef|indovinare=tahmin etmek|succedere=meydana gelmek|sano=sağlıklı|pesante=ağır|aiutare=yardım etmek|nascondersi=saklanmak|sperare=umut etmek|enorme=kocaman|affamato=aç|sbrigarsi=acele etmek|migliorare=iyileştirmek|invitare=davet etmek|isola=ada|viaggio=yolculuk|conoscenza=bilgi|lingua=dil|tardi=geç|ridere=gülmek|pigro=tembel|prestare=ödünç vermek|biblioteca=kütüphane|mentire=yalan söylemek|perdere=kaybetmek|fortunato=şanslı|mercato=pazar|medicina=ilaç|specchio=ayna|errore=hata|vicino di casa=komşu|rumore=gürültü|offrire=teklif etmek|opinione=görüş|dolore=ağrı|paziente=sabırlı|pace=barış|tasca=cep|gentile=kibar|povero=fakir|preferire=tercih etmek|preparare=hazırlamak|premio=ödül|promettere=söz vermek|proteggere=korumak|orgoglioso=gururlu|silenzioso=sessiz|pioggia=yağmur|pronto=hazır|ricordare=hatırlamak|riparare=tamir etmek|ricco=zengin|fiume=nehir|regola=kural|sicuro=güvenli|salvare=kurtarmak|cercare=aramak|segreto=sır|vendere=satmak|inviare=göndermek|condividere=paylaşmak|affilato=keskin|gridare=bağırmak|timido=utangaç|malato=hasta|semplice=basit|abilità=beceri|cielo=gökyüzü|odore=koku|morbido=yumuşak|risolvere=çözmek|spendere=harcamak|strano=tuhaf|forte=güçlü|tempesta=fırtına|improvvisamente=aniden|sorpreso=şaşırmış|sapore=tat|insegnare=öğretmek|ladro=hırsız|sottile=ince|stanco=yorgun|attrezzo=alet|viaggiare=seyahat etmek|fidarsi=güvenmek|brutto=çirkin|capire=anlamak|utile=faydalı|villaggio=köy|visitare=ziyaret etmek|voce=ses|aspettare=beklemek|svegliarsi=uyanmak|guerra=savaş|sprecare=israf etmek|debole=zayıf|meteo=hava durumu|largo=geniş|vincere=kazanmak|saggio=bilge|preoccupato=endişeli|sbagliato=yanlış|giovane=genç|credere=inanmak|annoiato=sıkılmış|noioso=sıkıcı|allegro=neşeli|cugino=kuzen|cliente=müşteri|gustoso=lezzetli|dentista=diş hekimi|gomito=dirsek|alluvione=sel|fantasma=hayalet|onesto=dürüst|ginocchio=diz|foglia=yaprak|collo=boyun|scaffale=raf|corda=ip|ombra=gölge|pecora=koyun|spalla=omuz|scala=merdiven|dente=diş|portafoglio=cüzdan|ruota=tekerlek|ala=kanat|legno=tahta|cuscino=yastık|coperta=battaniye|soffitto=tavan|nuvola=bulut|deserto=çöl|terremoto=deprem|forchetta=çatal|collina=tepe|insetto=böcek|lago=göl|unghia=tırnak|sabbia=kum|sapone=sabun|cucchiaio=kaşık|quadrato=kare|coda=kuyruk|gola=boğaz|quaderno=defter|compito=ödev|verifica=yazılı sınav|lavagna=kara tahta|zaino=sırt çantası|gomma=silgi|matita=kurşun kalem|astuccio=kalem kutusu|pagina=sayfa|esercizio=alıştırma|studiare=ders çalışmak|imparare=öğrenmek|leggere=okumak|scrivere=yazmak|domanda=soru|risposta=cevap|voto=not|insegnante=öğretmen|compagno di classe=sınıf arkadaşı|ricreazione=teneffüs|orario=ders programı|mensa=yemekhane|palestra=spor salonu|domani=yarın|ieri=dün|settimana=hafta|sempre=her zaman|mai=asla|spesso=sık sık|ancora=hâlâ|subito=hemen|insieme=birlikte|dopo=sonra|prima=önce|sotto=altında|sopra=üstünde|dentro=içinde|fuori=dışarıda|lontano=uzak|vicino=yakın|cucina=mutfak|camera da letto=yatak odası|finestra=pencere|porta=kapı|chiave=anahtar|sedia=sandalye|tavolo=masa|letto=yatak'.split('|').map(p => { const [en, tr] = p.split('='); return { en, tr }; });
-function seededRand(seed){
-  let x = (seed >>> 0) || 1;
-  return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
-}
-function shuffleWith(arr, rnd){ const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function vocabDayNum(ds){ return Math.floor(Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)) / 864e5); }
-/* Aynı gün her cihazda aynı 10 soru; kelimeler sabit bir karışık sırada günden güne ilerler. */
-function vocabQuestions(ds){
-  const order = vocabQuestions.order || (vocabQuestions.order = shuffleWith(VOCAB.map((_, i) => i), seededRand(20261004)));
-  const day = vocabDayNum(ds), N = order.length, rnd = seededRand(day * 7919 + 17);
-  return Array.from({ length: 10 }, (_, k) => {
-    const w = VOCAB[order[(day * 10 + k) % N]];
-    const others = shuffleWith(VOCAB.filter(v => v.tr !== w.tr), rnd).slice(0, 3).map(v => v.tr);
-    return { en: w.en, tr: w.tr, options: shuffleWith([w.tr].concat(others), rnd) };
-  });
-}
-const vocabReward = score => score >= 10 ? 20 : score >= 8 ? 10 : 0;
-function vocabToday(){
-  const t = todayStr();
-  if (!state.vocab || state.vocab.date !== t) return { date: t, idx: 0, correct: 0, done: false };
-  return state.vocab;
-}
-let vocabLock = false;
-function vocabCard(){
-  const v = vocabToday();
-  const log = state.vocabLog || {};
-  const streakDays = Object.keys(log).filter(d => log[d] && log[d].score >= 8).length;
-  return '<div class="card flex flex-col gap-2.5 ring-1 ring-tertiary-fixed-dim/30">' +
-    '<div class="flex items-center justify-between gap-2">' +
-      '<span class="text-[17px] font-extrabold text-primary flex items-center gap-2"><span class="material-symbols-outlined text-tertiary-fixed-dim">translate</span>Günlük Kelime Avı</span>' +
-      '<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed-dim/15 text-tertiary-fixed-dim text-[11px] font-extrabold">İTALYANCA A2-B1</span>' +
-    '</div>' +
-    (v.done
-      ? '<p class="text-[14px] font-bold text-on-surface">Bugün: <span class="' + (v.correct >= 8 ? 'text-primary-container' : 'text-secondary') + '">' + v.correct + '/10</span>' + (v.xp ? ' • <span class="text-primary-container">+' + v.xp + ' XP</span>' : ' • XP yok') + '</p>' +
-        '<p class="text-[12px] font-semibold text-on-surface-variant">Yarın yeni kelimeler seni bekliyor! 🔤' + (streakDays ? ' • Şimdiye kadar ' + streakDays + ' gün 8+ yaptın' : '') + '</p>'
-      : '<p class="text-[12px] font-semibold text-on-surface-variant">10 kelimenin Türkçesini bul. <b class="text-primary-container">10/10: +20 XP</b> • <b class="text-tertiary-fixed-dim">8-9: +10 XP</b> • Günde bir kez!</p>' +
-        '<button onclick="vocabOpen()" class="btn-green"><span class="material-symbols-outlined">play_arrow</span>' + (v.idx > 0 ? 'Devam Et (' + v.idx + '/10)' : 'Başla') + '</button>') +
-  '</div>';
-}
-function vocabOpen(){
-  if (ui.role !== 'student') return;
-  const v = vocabToday();
-  if (v.done) { vocabResult(); return; }
-  state.vocab = v; // bugünün kaydı (ilk açılışta oluşur)
-  vocabLock = false;
-  vocabRender();
-}
-function vocabRender(){
-  const v = state.vocab, qs = vocabQuestions(v.date), q = qs[v.idx];
-  openDetail(
-    '<div class="flex flex-col gap-4">' +
-      '<div class="flex items-center justify-between"><span class="text-[12px] font-extrabold text-on-surface-variant">SORU ' + (v.idx + 1) + '/10</span>' +
-        '<span class="text-[12px] font-extrabold text-primary-container">✓ ' + v.correct + '</span></div>' +
-      '<div class="h-2 rounded-full bg-surface-container-lowest overflow-hidden"><div class="h-full bg-tertiary-fixed-dim" style="width:' + (v.idx * 10) + '%"></div></div>' +
-      '<p class="text-[12px] font-semibold text-on-surface-variant text-center">Bu kelimenin Türkçesi ne?</p>' +
-      '<p class="text-[30px] font-extrabold text-primary text-center leading-tight">' + esc(q.en) + '</p>' +
-      '<div class="flex flex-col gap-2">' + q.options.map((o, i) =>
-        '<button id="vq-' + i + '" onclick="vocabAnswer(' + i + ')" class="w-full py-3 px-4 rounded-xl bg-surface-container-high text-on-surface text-[15px] font-bold text-left shadow-[0_3px_0_#130b18] active:translate-y-0.5 transition-all">' + esc(o) + '</button>'
-      ).join('') + '</div>' +
-      '<button onclick="closeDetail();renderAll()" class="text-[12px] font-extrabold text-on-surface-variant">Sonra devam et</button>' +
-    '</div>'
-  );
-}
-function vocabAnswer(i){
-  if (vocabLock || ui.role !== 'student') return;
-  const v = state.vocab; if (!v || v.done || v.date !== todayStr()) { closeDetail(); renderAll(); return; }
-  vocabLock = true;
-  const q = vocabQuestions(v.date)[v.idx];
-  const ok = q.options[i] === q.tr;
-  const right = q.options.indexOf(q.tr);
-  $('#vq-' + right).className = $('#vq-' + right).className.replace('bg-surface-container-high text-on-surface', 'bg-primary-container text-on-primary-container');
-  if (!ok) $('#vq-' + i).className = $('#vq-' + i).className.replace('bg-surface-container-high text-on-surface', 'bg-error-container text-on-error-container');
-  v.correct += ok ? 1 : 0;
-  v.idx += 1;
-  if (v.idx >= 10) {
-    v.done = true;
-    v.xp = vocabReward(v.correct);
-    if (v.xp) { state.xp = (state.xp || 0) + v.xp; state.totalXp = (state.totalXp || 0) + v.xp; }
-    state.vocabLog = state.vocabLog || {};
-    state.vocabLog[v.date] = { score: v.correct, xp: v.xp };
-    checkBadges();
-  }
-  save(); if (ok) beep(true);
-  setTimeout(() => { vocabLock = false; if (state.vocab.done) vocabResult(); else vocabRender(); }, ok ? 550 : 1100);
-}
-function vocabResult(){
-  const v = vocabToday();
-  const msg = v.correct >= 10 ? 'Kusursuz! 🏆' : v.correct >= 8 ? 'Harika iş! 💪' : 'Yarın tekrar dene! 🔁';
-  openDetail(
-    '<div class="flex flex-col items-center gap-3 text-center">' +
-      '<span class="text-5xl">' + (v.correct >= 10 ? '🏆' : v.correct >= 8 ? '⭐' : '📚') + '</span>' +
-      '<p class="text-[22px] font-extrabold text-primary">' + v.correct + '/10</p>' +
-      '<p class="text-[15px] font-bold text-on-surface">' + msg + '</p>' +
-      '<p class="text-[14px] font-extrabold ' + (v.xp ? 'text-primary-container' : 'text-on-surface-variant') + '">' + (v.xp ? '+' + v.xp + ' XP kazandın!' : '8 ve üzeri yaparsan XP kazanırsın') + '</p>' +
-      '<div class="w-full flex flex-col gap-1 text-left">' + vocabQuestions(v.date).map(q => '<div class="flex justify-between gap-2 text-[12px] font-semibold px-2 py-1 rounded bg-surface-container-lowest"><span class="text-on-surface">' + esc(q.en) + '</span><span class="text-on-surface-variant">' + esc(q.tr) + '</span></div>').join('') + '</div>' +
-      '<button onclick="closeDetail();renderAll()" class="btn-ghost">Kapat</button>' +
-    '</div>'
-  );
-}
 function statsCard(){
   const lv = levelOf(state.totalXp);
   const ws = weekStats();
@@ -1736,8 +1632,6 @@ function statsCard(){
       tile('date_range', 'text-tertiary-fixed-dim', 'Bu Hafta', '+' + nf(ws.xp) + ' XP', ws.n + ' kazanım' + (weekPenalty() ? ' • <span class="text-error">-' + nf(weekPenalty()) + ' XP ceza</span>' : ' (son 7 gün)')) +
       tile('task_alt', 'text-primary-container', 'Tamamlanan', nf(doneCount()), 'onaylanmış görev') +
     '</div>' +
-    (() => { const v = vocabToday(); return '<p class="text-[12px] font-bold text-on-surface-variant flex items-center gap-1.5"><span class="material-symbols-outlined text-base text-tertiary-fixed-dim">translate</span>Bugünkü Kelime Avı: ' +
-      (v.done ? '<span class="' + (v.correct >= 8 ? 'text-primary-container' : 'text-secondary') + '">' + v.correct + '/10' + (v.xp ? ' • +' + v.xp + ' XP' : '') + '</span>' : v.idx ? 'yarıda (' + v.idx + '/10)' : 'henüz oynanmadı') + '</p>'; })() +
   '</div>';
 }
 /* ---- Devam eden ödevler: tek sayfalık A4 PDF ---- */

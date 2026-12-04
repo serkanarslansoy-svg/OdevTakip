@@ -203,6 +203,26 @@ function setSyncUI(){}
 
 """)
 
+# ---------------------------------------------------------------- Kelime Avı yok ---
+# Bu aile için İtalyanca günlük kelime oyunu istenmedi (04 Ara): bölüm ve ana ekran kartı kaldırılır.
+cut("/* ---- Günlük Kelime Avı: her gün 10 İtalyanca kelime", "/* ---- Argo'dan gelen ödevler ve promemoria")
+rep("    /* Günlük Kelime Avı */\n    vocabCard() +\n", "")
+cut("    (() => { const v = vocabToday();", "  '</div>';\n}\n/* ---- Devam eden ödevler: tek sayfalık A4 PDF ---- */")  # Panel XP kartındaki kelime satırı
+
+# Sınıf boşsa ana ekrandaki küçük sınıf etiketi gizlenir.
+rep("""'<span class="text-[12px] font-semibold text-on-surface-variant"><span class="px-1.5 py-0.5 rounded bg-surface-container-high text-tertiary-fixed text-[12px] font-extrabold uppercase mr-1">' + esc(state.student.grade) + '</span> ' + activeCount""",
+    """'<span class="text-[12px] font-semibold text-on-surface-variant">' + (state.student.grade ? '<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-tertiary-fixed text-[12px] font-extrabold uppercase mr-1">' + esc(state.student.grade) + '</span> ' : '') + activeCount""")
+# Program başlığı: İtalyanca başlık ve ana uygulamanın okul saatleri yok
+rep("""Orario Settimanale — Haftalık Program</p><p class="text-[12px] font-semibold text-on-surface-variant">' + esc(state.student.name) + ' • ' + esc(state.student.grade) + ' • Okul: 08:00-13:50</p>""",
+    """Haftalık Program</p><p class="text-[12px] font-semibold text-on-surface-variant">' + esc(state.student.name) + (state.student.grade ? ' • ' + esc(state.student.grade) : '') + '</p>""")
+
+# ---------------------------------------------------------------- seviye unvanları ---
+# Kızlara uygun unvanlar (ana uygulamadaki "Kod Şövalyesi", "Boss Termonatör" vb. yerine).
+s, n = re.subn(r"const LEVEL_TITLES = \[[^\]]*\];",
+               "const LEVEL_TITLES = ['Minik Yıldız','Meraklı Kelebek','Parlak Kalem','Işıltılı Kâşif','Bilgi Perisi',"
+               "'Gökkuşağı Ustası','Elmas Zihin','Bilgi Prensesi','Zekâ Kraliçesi','Efsane Yıldız'];", s)
+assert n == 1
+
 # ---------------------------------------------------------------- Argo yok ---
 cut("/* ---- Argo'dan gelen ödevler ve promemoria", "function statsCard(){")
 rep("    /* Argo'dan otomatik gelen ödevler */\n    argoInboxCard() +\n", "    /* Aile özeti: tüm çocuklar */\n    familySummaryCard() +\n")
@@ -509,7 +529,7 @@ for old in ("#00ff88", "#fe6b00", "#7bd0ff", "#0f131d", "rgba(0,255,136", "rgba(
     assert old not in s, old + " kaldı"
 
 # ---------------------------------------------------------------- son kontroller ---
-for bad in ("AVATAR_SERKAN", "AVATAR_RUZ", "firebase", "Firebase", "argoInbox", "argoSync", "Rüzgar", "Ruz", "Serkan", "Terza", "fbPush", "fbConnect", "gstatic"):
+for bad in ("VOCAB", "vocabCard", "Kelime Avı", "Boss Termonatör", "Kod Şövalyesi", "AVATAR_SERKAN", "AVATAR_RUZ", "firebase", "Firebase", "argoInbox", "argoSync", "Rüzgar", "Ruz", "Serkan", "Terza", "fbPush", "fbConnect", "gstatic"):
     hits = [m.start() for m in re.finditer(re.escape(bad), s)]
     assert not hits, f"{bad} kaldı: " + " | ".join(s[h - 40:h + 40].replace("\n", " ") for h in hits[:3])
 

@@ -567,7 +567,8 @@ curl -sS "https://serkanarslansoy-svg.github.io/OdevTakip/?v=$(date +%s)" | grep
 - 04 Ara: **Ödev Avcısı · Aile** (`aile/`): boş, veli + birden fazla çocuk (vars. 3), bağlantısız
   sürüm; `scripts/build_aile.py` ile ana uygulamadan üretildi (bkz. §14). Aynı gün feminen palet
   (pembe/lila/şeftali, mürdüm zemin) ve Dersler arama kutusunda simgenin yazıyla çakışması düzeltildi.
-  Ardından varsayılan isimler: çocuklar Bilge, Beyza, Beren; veli Özgür. Sonra kızlara göre ödül mağazası.
+  Ardından varsayılan isimler: çocuklar Bilge, Beyza, Beren; veli Özgür. Sonra kızlara göre ödül mağazası; seviye
+  unvanları kızlara göre ve Kelime Avı (İtalyanca) bu aile için kaldırıldı.
 - 28 Kas: Bu `CLAUDE.md` eklendi (kullanıcının Claude hesabı değişeceği için kalıcı hafıza);
   İngilizce özet, "yeni oturuma başlarken" listesi, sözlük ve depo için `README.md` eklendi.
 
@@ -662,7 +663,14 @@ takibi. Şimdilik hiçbir bağlantısı olmayacak."*
   İsimden sonra ek gelen yerlerde bunları kullan (sabit `'un` / `"nin` yazma).
 - **Yedek:** Dışa Aktar tüm aileyi yazar. İçe Aktar hem aile yedeğini hem de **ana uygulamanın tek
   çocuklu yedeğini** (seçili çocuğun profiline) kabul eder.
-- Aynı kalanlar: oyun kuralları (§5), görev/sınav akışları, Kelime Avı (İtalyanca), PDF, toplu ekleme.
+- **Kelime Avı yok** ("İtalyanca kelimeleri bu aile için silelim", 04 Ara): bölüm, ana ekran kartı ve
+  Paneldeki kelime satırı betikte kesilir. Eski cihazlarda kalan `vocab`/`vocabLog` verisi zararsızdır.
+- **Seviye unvanları kızlara göre:** Minik Yıldız → Meraklı Kelebek → Parlak Kalem → Işıltılı Kâşif →
+  Bilgi Perisi → Gökkuşağı Ustası → Elmas Zihin → Bilgi Prensesi → Zekâ Kraliçesi → Efsane Yıldız
+  (eşikler §5 ile aynı). Çocuk adlarıyla çakışan unvan kullanma (ör. "Bilge").
+- Program başlığında İtalyanca "Orario Settimanale" ve ana uygulamanın okul saatleri yok; sınıf boşsa
+  sınıf etiketi gösterilmez.
+- Aynı kalanlar: oyun kuralları (§5, unvanlar hariç), görev/sınav akışları, PDF, toplu ekleme.
 - **Renk paleti (04 Ara, "3 kız olacağından biraz daha feminen"):** koyu tema korunur; zeminler
   lacivert → mürdüm/erik (`#1a1120`…), primary neon yeşil → **pembe** (`#ff7eb6`), secondary turuncu →
   **lila** (`#b77cff`), tertiary gök mavisi → **şeftali** (`#ffb38f`); ders renkleri pastel. Betikte
